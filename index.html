@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Global Expansion Security Simulation — Nexford University</title>
+
+<!-- Brand fonts: Plus Jakarta Sans + DM Mono. No italic. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   1. DESIGN TOKENS — Nexford LIGHT theme
+========================================================= */
+:root {
+  --nx-yellow:  #FFFF02;
+  --nx-black:   #0A0A0A;
+  --nx-white:   #FFFFFF;
+
+  --bg:         #F7F7F9;
+  --surface:    #FFFFFF;
+  --surface-2:  #F4F5F8;
+  --surface-3:  #ECEDF2;
+  --border:     #E4E5EA;
+  --border-2:   #C9CBD3;
+
+  --text:       #0A0A0A;
+  --text-2:     #4B5563;
+  --text-3:     #6B7280;
+
+  --good:       #15803D;
+  --good-bg:    #ECFDF5;
+  --good-bd:    #BBF7D0;
+  --warn:       #B45309;
+  --warn-bg:    #FFFBEB;
+  --warn-bd:    #FCD34D;
+  --bad:        #B91C1C;
+  --bad-bg:     #FEF2F2;
+  --bad-bd:     #FECACA;
+  --info:       #1E40AF;
+  --info-bg:    #EFF6FF;
+  --info-bd:    #BFDBFE;
+
+  --radius:     14px;
+  --radius-sm:  8px;
+  --shadow-sm:  0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.05);
+
+  --font-sans:  'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-mono:  'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* =========================================================
+   2. BASE
+========================================================= */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* =========================================================
+   3. HEADER (yellow band, Nexford wordmark text only)
+========================================================= */
+.nx-header { background: var(--nx-yellow); padding: 14px 28px; border-bottom: 1px solid var(--nx-black); }
+.nx-header-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.nx-wordmark { font-weight: 800; font-size: 18px; color: var(--nx-black); letter-spacing: -0.01em; }
+.nx-wordmark::before {
+  content: ""; display: inline-block; width: 4px; height: 22px;
+  background: var(--nx-black); margin-right: 12px; vertical-align: middle;
+}
+.nx-course-tag {
+  margin-left: auto; font-family: var(--font-mono); font-size: 11px;
+  background: var(--nx-black); color: var(--nx-yellow);
+  padding: 6px 10px; border-radius: 999px; letter-spacing: 0.04em;
+}
+
+/* =========================================================
+   4. TOP STATUS STRIP — readiness meter + progress
+========================================================= */
+.top-strip {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  position: sticky; top: 0; z-index: 10;
+}
+.top-strip-inner {
+  max-width: 1180px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: center;
+}
+@media (max-width: 720px) { .top-strip-inner { grid-template-columns: 1fr; gap: 10px; } }
+
+.meter-row { display: flex; align-items: center; gap: 12px; }
+.meter-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.meter-track {
+  flex: 1;
+  height: 8px;
+  background: var(--surface-3);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  width: 50%;
+  background: var(--nx-black);
+  transition: width .5s ease, background .3s ease;
+}
+.meter-fill.tone-good { background: var(--good); }
+.meter-fill.tone-mid  { background: var(--warn); }
+.meter-fill.tone-bad  { background: var(--bad); }
+.meter-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 38px;
+  text-align: right;
+}
+
+/* =========================================================
+   5. STAGE
+========================================================= */
+.stage {
+  max-width: 1180px;
+  margin: 26px auto 60px;
+  padding: 0 28px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 28px;
+}
+.phase { display: none; animation: fadeUp .35s ease both; }
+.phase.is-visible { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   6. INTRO
+========================================================= */
+.intro h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  margin: 12px 0 14px;
+}
+.intro p.lede { font-size: 15.5px; color: var(--text-2); margin: 0 0 22px; max-width: 720px; }
+
+.objectives { display: grid; gap: 10px; margin: 18px 0 22px; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .objectives { grid-template-columns: 1fr; } }
+.obj {
+  display: flex; gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.obj .num { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); flex-shrink: 0; width: 24px; }
+.obj .text { font-size: 13.5px; color: var(--text-2); }
+.obj .text strong { font-weight: 700; display: block; margin-bottom: 2px; color: var(--text); }
+
+/* Expansion brief at end of intro */
+.brief-card {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.brief-card .bh {
+  background: var(--surface-2);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
+.brief-row {
+  display: grid;
+  grid-template-columns: 100px 1fr auto;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+  font-size: 13px;
+}
+.brief-row:last-child { border-bottom: none; }
+.brief-row .region-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--info-bg);
+  color: var(--info);
+  text-align: center;
+}
+.brief-row .ttl { font-weight: 600; color: var(--text); }
+.brief-row .focus {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+
+/* =========================================================
+   7. BUTTONS
+========================================================= */
+.btn {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--nx-black);
+  background: var(--nx-black);
+  color: var(--nx-yellow);
+  cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn.secondary { background: var(--surface); color: var(--text); border-color: var(--border-2); }
+.btn.yellow { background: var(--nx-yellow); color: var(--nx-black); border-color: var(--nx-black); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; align-items: center; }
+
+/* =========================================================
+   8. WORLD-OPERATIONS MAP
+========================================================= */
+.map-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F7FB 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 18px 8px;
+  margin-bottom: 18px;
+}
+.map-card .map-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  margin-bottom: 8px;
+}
+.map-card .map-head .ttl { font-weight: 700; font-size: 14px; color: var(--text); }
+.map-card .map-head .ttl .live-dot {
+  display: inline-block;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--good);
+  margin-right: 8px;
+  box-shadow: 0 0 0 0 rgba(21,128,61,0.4);
+  animation: dotPulse 2s ease-out infinite;
+}
+@keyframes dotPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(21,128,61,0.4); }
+  50%     { box-shadow: 0 0 0 6px rgba(21,128,61,0); }
+}
+.map-card .legend {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+}
+.map-card .legend .swatch {
+  display: inline-block;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.map-card .legend .swatch.s-untouched { background: var(--text-3); }
+.map-card .legend .swatch.s-active    { background: var(--nx-yellow); border: 1.5px solid var(--nx-black); }
+.map-card .legend .swatch.s-good      { background: var(--good); }
+.map-card .legend .swatch.s-bad       { background: var(--bad); }
+
+.map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* SVG region pin styles */
+.region { cursor: pointer; }
+.region .halo {
+  fill: rgba(15,23,42,0.06);
+  transition: fill .3s ease, r .3s ease;
+}
+.region .pin {
+  fill: var(--text-3);
+  stroke: var(--surface);
+  stroke-width: 2;
+  transition: fill .3s ease, r .3s ease;
+}
+.region .pin-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--text-2);
+  text-anchor: middle;
+}
+.region .pin-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  fill: var(--text-3);
+  text-anchor: middle;
+  text-transform: uppercase;
+}
+.region:hover .halo { fill: rgba(255,255,2,0.20); }
+
+/* State variants */
+.region.is-active .pin {
+  fill: var(--nx-yellow);
+  stroke: var(--nx-black);
+}
+.region.is-active .halo {
+  fill: rgba(255,255,2,0.35);
+  animation: haloPulse 1.6s ease-out infinite;
+}
+@keyframes haloPulse {
+  0%   { r: 14; opacity: 0.6; }
+  60%  { r: 24; opacity: 0; }
+  100% { r: 24; opacity: 0; }
+}
+.region.is-good .pin  { fill: var(--good); }
+.region.is-good .halo { fill: rgba(21,128,61,0.10); }
+.region.is-bad .pin   { fill: var(--bad); }
+.region.is-bad .halo  { fill: rgba(185,28,28,0.10); }
+
+/* Connection paths between regions */
+.conn {
+  fill: none;
+  stroke: rgba(15,23,42,0.10);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+  transition: stroke .3s ease, stroke-width .3s ease;
+}
+.conn.is-hot {
+  stroke: var(--nx-yellow);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 4px rgba(255,255,2,0.4));
+  animation: dashMove 1.6s linear infinite;
+}
+@keyframes dashMove { to { stroke-dashoffset: -18; } }
+
+/* HQ marker variant */
+.region.hq .pin { fill: var(--nx-black); }
+.region.hq .pin-tag { fill: var(--text-2); }
+
+/* =========================================================
+   9. SCENARIO HEADER STRIP
+========================================================= */
+.scenario-strip {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+}
+.scenario-strip .scn-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.scenario-strip .strip-body { min-width: 0; }
+.scenario-strip .strip-where {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+.scenario-strip .strip-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+}
+.scenario-strip .stakeholders {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.scenario-strip .stake-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   10. SCENARIO CARD
+========================================================= */
+.scn-context {
+  font-size: 14.5px;
+  color: var(--text-2);
+  margin: 0 0 18px;
+  line-height: 1.6;
+  padding: 14px 16px;
+  border-left: 3px solid var(--nx-yellow);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+.scn-context strong { color: var(--text); }
+.scn-context .briefing {
+  display: flex; gap: 14px; margin-top: 10px;
+  flex-wrap: wrap;
+}
+.scn-context .briefing .bi {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.scn-context .briefing .bi strong { color: var(--text-2); font-family: var(--font-sans); font-size: 12px; }
+
+.q-prompt {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  margin: 8px 0 12px;
+}
+.choices { display: grid; gap: 8px; margin-bottom: 14px; }
+.choice {
+  appearance: none;
+  text-align: left;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+  transition: all .15s ease;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.choice::before {
+  content: "";
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-2);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.choice:hover:not(:disabled) {
+  border-color: var(--nx-black);
+  background: var(--surface-2);
+}
+.choice.is-correct {
+  background: var(--good-bg);
+  border-color: var(--good-bd);
+  color: var(--good);
+  font-weight: 600;
+}
+.choice.is-correct::before {
+  background: var(--good);
+  border-color: var(--good);
+  box-shadow: inset 0 0 0 4px var(--good-bg);
+}
+.choice.is-wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad-bd);
+  color: var(--bad);
+}
+.choice.is-wrong::before {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+.choice:disabled { cursor: not-allowed; }
+
+.feedback {
+  display: none;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  animation: fadeUp .3s ease both;
+}
+.feedback.is-visible { display: block; }
+.feedback .verdict {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.feedback.correct .verdict { color: var(--good); }
+.feedback.incorrect .verdict { color: var(--bad); }
+.feedback .head { font-weight: 700; font-size: 15px; color: var(--text); margin: 0 0 8px; }
+.feedback .body { font-size: 13.5px; color: var(--text-2); margin: 0; line-height: 1.6; }
+.feedback .reinforce {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.feedback .reinforce strong { color: var(--text-2); }
+
+/* =========================================================
+   11. FINAL SCORE SCREEN
+========================================================= */
+.final-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 820px) { .final-grid { grid-template-columns: 1fr; } }
+
+.score-hero {
+  background: var(--nx-yellow);
+  border: 1px solid var(--nx-black);
+  border-radius: var(--radius);
+  padding: 26px;
+  display: flex; flex-direction: column; gap: 6px;
+  position: relative; overflow: hidden;
+}
+.score-hero::after {
+  content: "";
+  position: absolute;
+  right: -50px; bottom: -50px;
+  width: 180px; height: 180px;
+  background: var(--nx-black);
+  border-radius: 50%;
+  opacity: 0.05;
+}
+.score-hero .label-line {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.score-hero .num {
+  font-size: 76px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.9;
+  color: var(--nx-black);
+}
+.score-hero .num .of { font-size: 22px; color: var(--text-2); margin-left: 6px; }
+.score-hero .verdict { font-weight: 700; font-size: 17px; color: var(--nx-black); }
+.score-hero .summary { font-size: 13.5px; color: var(--text-2); line-height: 1.55; max-width: 90%; }
+
+.badges-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+.badges-card h3 { margin: 4px 0 4px; font-size: 16px; }
+.badges-card .sub { font-size: 13px; color: var(--text-3); margin-bottom: 14px; }
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (max-width: 480px) { .badges-grid { grid-template-columns: 1fr; } }
+.badge {
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  filter: grayscale(80%);
+  opacity: 0.65;
+  transition: all .3s ease;
+}
+.badge.earned {
+  filter: none; opacity: 1;
+  border-color: var(--nx-black);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.badge .icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  background: var(--nx-yellow);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--nx-black);
+}
+.badge .icon svg { width: 22px; height: 22px; stroke-width: 1.8; }
+.badge .name { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.badge .desc { font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
+.badge .status {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  text-transform: uppercase;
+}
+.badge.earned .status { color: var(--good); }
+
+.recap-card {
+  margin-top: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  grid-column: 1 / -1;
+}
+.recap-card h3 { margin: 4px 0 12px; font-size: 16px; }
+.recap-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.recap-list li {
+  display: grid;
+  grid-template-columns: 30px 110px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--good);
+  border-radius: 4px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.recap-list li.miss { border-left-color: var(--bad); }
+.recap-list li .n {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+}
+.recap-list li .region-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--info-bg);
+  color: var(--info);
+  text-align: center;
+}
+.recap-list li .t { color: var(--text); font-weight: 600; font-size: 13.5px; }
+.recap-list li .badge-mini {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+.recap-list li .badge-mini.ok { background: var(--good-bg); color: var(--good); }
+.recap-list li .badge-mini.no { background: var(--bad-bg); color: var(--bad); }
+
+@media (max-width: 600px) {
+  .recap-list li { grid-template-columns: 30px 1fr auto; }
+  .recap-list li .region-tag { display: none; }
+}
+
+/* =========================================================
+   12. FOOTER
+========================================================= */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 28px;
+  background: var(--surface);
+  text-align: center;
+}
+.footer p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.04em;
+}
+
+/* =========================================================
+   13. RESPONSIVE EXTRAS
+========================================================= */
+@media (max-width: 540px) {
+  .card { padding: 20px; }
+  .stage { padding: 0 18px; margin-bottom: 50px; }
+  .top-strip { padding: 12px 18px; }
+  .nx-header { padding: 12px 18px; }
+  .nx-course-tag { display: none; }
+  .scenario-strip { grid-template-columns: auto 1fr; }
+  .scenario-strip .stakeholders { grid-column: 1 / -1; }
+  .score-hero .num { font-size: 60px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="nx-header" role="banner">
+  <div class="nx-header-inner">
+    <div class="nx-wordmark">Nexford University</div>
+    <div class="nx-course-tag">AIA3250 · Global Expansion</div>
+  </div>
+</header>
+
+<!-- TOP STATUS STRIP -->
+<div class="top-strip">
+  <div class="top-strip-inner">
+    <div class="meter-row">
+      <span class="meter-label">Progress</span>
+      <div class="meter-track"><div class="meter-fill" id="progressFill" style="width: 0%;"></div></div>
+      <span class="meter-value" id="progressValue">0/6</span>
+    </div>
+    <div class="meter-row">
+      <span class="meter-label">Global Readiness</span>
+      <div class="meter-track"><div class="meter-fill tone-mid" id="readinessFill" style="width: 55%;"></div></div>
+      <span class="meter-value" id="readinessValue">55%</span>
+    </div>
+  </div>
+</div>
+
+<!-- STAGE -->
+<main class="stage">
+
+  <!-- ============ PHASE 0 — INTRO ============ -->
+  <section class="phase is-visible" id="phase-intro">
+    <div class="card">
+      <div class="intro">
+        <span class="label">Interactive Simulation</span>
+        <h1>Global Expansion Security Simulation</h1>
+        <p class="lede">
+          Northbridge Group is expanding internationally. Over the next six decisions you will work
+          with the cybersecurity and business expansion committee as new offices in Europe, Asia,
+          and Latin America come online — and as a real incident tests the company's ability to
+          coordinate across borders. Each decision moves the Global Readiness score and updates the
+          operations map below.
+        </p>
+
+        <div class="objectives">
+          <div class="obj"><div class="num">01</div><div class="text"><strong>Cross-border data &amp; sovereignty</strong>Decide where customer data lives and how it flows between regions.</div></div>
+          <div class="obj"><div class="num">02</div><div class="text"><strong>Regional privacy &amp; reporting rules</strong>Match the response to the rules that apply locally.</div></div>
+          <div class="obj"><div class="num">03</div><div class="text"><strong>Multi-country incident response</strong>Coordinate a single response across offices with different deadlines.</div></div>
+          <div class="obj"><div class="num">04</div><div class="text"><strong>Communication across regions</strong>Get global policy actually adopted in every office, not just on paper.</div></div>
+        </div>
+
+        <div class="brief-card">
+          <div class="bh">Six committee items on today's agenda</div>
+          <div id="briefList"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="startBtn">Open the committee →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PHASE 1 — MAP + SCENARIO ============ -->
+  <section class="phase" id="phase-scenario">
+    <!-- World operations map (visible during every scenario) -->
+    <div class="map-card">
+      <div class="map-head">
+        <div class="ttl"><span class="live-dot"></span>Global Operations Map</div>
+        <div class="legend">
+          <span><span class="swatch s-untouched"></span>Not yet visited</span>
+          <span><span class="swatch s-active"></span>Current decision</span>
+          <span><span class="swatch s-good"></span>Aligned response</span>
+          <span><span class="swatch s-bad"></span>Misaligned response</span>
+        </div>
+      </div>
+
+      <!-- The SVG operations map -->
+      <svg class="map-svg" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid meet" aria-label="Global operations map">
+        <!-- Decorative world hint -->
+        <ellipse cx="360" cy="180" rx="330" ry="140" fill="none" stroke="rgba(15,23,42,0.05)" stroke-dasharray="3 6"/>
+        <ellipse cx="360" cy="180" rx="220" ry="90"  fill="none" stroke="rgba(15,23,42,0.04)" stroke-dasharray="2 5"/>
+
+        <!-- Connection lines (drawn first so they sit behind pins) -->
+        <path class="conn" id="conn-hq-london" d="M 110 175 Q 200 130 290 130"/>
+        <path class="conn" id="conn-hq-berlin" d="M 110 175 Q 230 110 370 125"/>
+        <path class="conn" id="conn-hq-singapore" d="M 110 175 Q 350 230 570 220"/>
+        <path class="conn" id="conn-hq-saopaulo" d="M 110 175 Q 180 240 230 280"/>
+        <path class="conn" id="conn-london-berlin" d="M 290 130 Q 330 115 370 125"/>
+        <path class="conn" id="conn-berlin-singapore" d="M 370 125 Q 480 165 570 220"/>
+
+        <!-- Region pins -->
+        <g class="region hq" id="region-hq" transform="translate(110, 175)">
+          <circle class="halo" r="14"/>
+          <circle class="pin"  r="8"/>
+          <text class="pin-tag" y="-18">HQ</text>
+          <text class="pin-label" y="32">Boston</text>
+        </g>
+        <g class="region" id="region-london" transform="translate(290, 130)">
+          <circle class="halo" r="14"/>
+          <circle class="pin"  r="7"/>
+          <text class="pin-label" y="-15">London</text>
+          <text class="pin-tag"   y="28">UK · EU transfer</text>
+        </g>
+        <g class="region" id="region-berlin" transform="translate(370, 125)">
+          <circle class="halo" r="14"/>
+          <circle class="pin"  r="7"/>
+          <text class="pin-label" y="-15">Berlin</text>
+          <text class="pin-tag"   y="28">EU privacy</text>
+        </g>
+        <g class="region" id="region-singapore" transform="translate(570, 220)">
+          <circle class="halo" r="14"/>
+          <circle class="pin"  r="7"/>
+          <text class="pin-label" y="-15">Singapore</text>
+          <text class="pin-tag"   y="28">APAC sovereignty</text>
+        </g>
+        <g class="region" id="region-saopaulo" transform="translate(230, 280)">
+          <circle class="halo" r="14"/>
+          <circle class="pin"  r="7"/>
+          <text class="pin-label" y="-15">São Paulo</text>
+          <text class="pin-tag"   y="28">LATAM reporting</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Scenario card -->
+    <div class="card" id="scenarioHost"><!-- filled by JS --></div>
+  </section>
+
+  <!-- ============ PHASE 2 — FINAL SCREEN ============ -->
+  <section class="phase" id="phase-final">
+    <div class="final-grid">
+      <div class="score-hero">
+        <span class="label-line">End-of-committee report</span>
+        <div class="num"><span id="finalScoreNum">0</span><span class="of">/6</span></div>
+        <div class="verdict" id="finalVerdict">—</div>
+        <div class="summary" id="finalSummary">—</div>
+      </div>
+
+      <div class="badges-card">
+        <span class="label">Badges</span>
+        <h3>Earned today</h3>
+        <p class="sub">Each badge reflects a category of effective global cybersecurity coordination.</p>
+        <div class="badges-grid" id="badgesGrid"></div>
+      </div>
+
+      <div class="recap-card">
+        <span class="label">Recap</span>
+        <h3>Your six decisions</h3>
+        <ul class="recap-list" id="recapList"></ul>
+        <div class="actions">
+          <button class="btn yellow" id="restartBtn">Restart the simulation</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>© Nexford University · AIA3250 · Educational simulation only — no real systems or jurisdictions are accessed.</p>
+</footer>
+
+<script>
+/* =========================================================
+   APP DATA
+   - Strictly within scope: global cybersecurity risks,
+     international expansion, cross-border data, data
+     privacy and sovereignty (general), regional standards,
+     incident reporting obligations, international
+     coordination, communication challenges, global
+     ransomware/phishing, awareness, planning.
+   - Generic and educational — no deep legal analysis,
+     no nation-state warfare, no political content.
+========================================================= */
+
+const SVG_ICONS = {
+  globe:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
+  shield:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2 4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6Z"/></svg>',
+  compass:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="16,8 13,13 8,16 11,11"/></svg>',
+  link:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>'
+};
+
+/* Six committee scenarios.
+   - `regions` = which map pins light up while this scenario is active
+   - `connections` = which connection lines highlight (for multi-region cases)
+   - `categories` = which dashboard/badge categories this scenario contributes to */
+const SCENARIOS = [
+  {
+    id: 'GE-01',
+    region: 'berlin',
+    regionLabel: 'Berlin · Germany',
+    regions: ['berlin'],
+    connections: ['conn-hq-berlin'],
+    title: 'New Berlin office launch — handling EU customer data',
+    where: 'Region: Berlin · Phase: Pre-launch · 4 weeks to opening',
+    stakeholders: ['Legal', 'Privacy', 'IT', 'Marketing'],
+    context: 'Northbridge is opening a Berlin office and will begin signing on customers across the EU. The current US-based data architecture treats all customer data the same and routes everything through the Boston HQ data centre.',
+    briefing: { brief: 'Pre-launch · EU customers', deadline: '4 weeks', leads: 'Legal · Privacy · IT' },
+    prompt: 'What is the right approach before opening the office?',
+    options: [
+      { text: 'Continue with the existing US-only data storage and routing — adjust later if there are complaints.', correct: false },
+      { text: 'Before launch, stand up EU-region storage and align customer data handling with the privacy expectations that apply locally; document the changes for committee sign-off.', correct: true },
+      { text: 'Outsource all customer data handling to a third-party provider so it is no longer the company\'s problem.', correct: false },
+      { text: 'Skip the privacy review — launch the office and let the legal team catch up afterwards.', correct: false }
+    ],
+    why: 'Customer data collected in the EU is subject to regional privacy expectations that the company has to plan for in advance — not after the office opens or after a complaint. The right step is to set up region-appropriate storage, design data flows that respect those expectations, and put the design in front of the committee for sign-off. Outsourcing transfers operational work, not legal accountability.',
+    reinforce: 'Compliance lesson: <strong>privacy planning is part of the expansion timeline, not a follow-up activity</strong>.',
+    categories: ['compliance','planning']
+  },
+  {
+    id: 'GE-02',
+    region: 'singapore',
+    regionLabel: 'Singapore · APAC',
+    regions: ['singapore'],
+    connections: ['conn-hq-singapore'],
+    title: 'Data sovereignty rules for Singapore customers',
+    where: 'Region: Singapore · Phase: Customer onboarding',
+    stakeholders: ['Legal', 'Engineering', 'Privacy'],
+    context: 'The Singapore office plans to onboard regulated industry customers whose data must remain stored in-country under local sovereignty rules. The current default is to replicate everything to Boston.',
+    briefing: { brief: 'APAC sovereignty · regulated customers', deadline: '6 weeks', leads: 'Legal · Eng' },
+    prompt: 'How should the data architecture handle these customers?',
+    options: [
+      { text: 'Replicate the data to Boston anyway — most companies do, and it is simpler to operate.', correct: false },
+      { text: 'Design the data flow so regulated Singapore customer data stays in-country, while non-regulated data follows the standard global pattern. Document the split and brief the committee.', correct: true },
+      { text: 'Stop onboarding any Singapore customers until sovereignty rules change.', correct: false },
+      { text: 'Set up an offshore arrangement to avoid the sovereignty requirement entirely.', correct: false }
+    ],
+    why: 'Data sovereignty rules exist for a reason — regulated customer data has to stay within the jurisdiction it was collected in. The right pattern is to architect data flows around the rule (in-country storage for the regulated slice, global pattern for everything else), not to ignore it, opt out of the market, or design workarounds. Sovereignty is a planning input, not an obstacle.',
+    reinforce: 'Compliance lesson: <strong>respect data sovereignty in the architecture, not in the legal letter alone</strong>.',
+    categories: ['compliance','planning']
+  },
+  {
+    id: 'GE-03',
+    region: null,
+    regionLabel: 'Multiple regions · Active incident',
+    regions: ['berlin','saopaulo'],
+    connections: ['conn-hq-berlin','conn-hq-saopaulo'],
+    title: 'Ransomware hits Berlin and São Paulo simultaneously',
+    where: 'Region: Berlin + São Paulo · Phase: Active incident',
+    stakeholders: ['Global IR', 'Legal', 'Comms', 'Local leads'],
+    context: 'A ransomware campaign has encrypted file shares in both the Berlin and São Paulo offices at roughly the same time. Each jurisdiction has different incident reporting deadlines for affected customer data.',
+    briefing: { brief: 'Active ransomware · 2 offices', deadline: 'Real-time', leads: 'Global IR · Legal' },
+    prompt: 'What is the right coordination approach?',
+    options: [
+      { text: 'Let each office handle the incident independently with its own local team.', correct: false },
+      { text: 'Activate the global incident-response plan: brief local leads, run a single coordinated response, and meet each jurisdiction\'s reporting deadlines through the legal team.', correct: true },
+      { text: 'Hide the incident from both regulators until forensics confirm exactly what happened.', correct: false },
+      { text: 'Pay the ransom immediately to make the incident go away before the deadlines hit.', correct: false }
+    ],
+    why: 'Multi-country incidents demand a single coordinated response with regional execution. The global incident-response plan is what keeps the response coherent (one technical story, one customer story) while the legal team handles each jurisdiction\'s reporting deadlines. Working in silos creates contradictions; hiding the incident converts a manageable event into a regulatory crisis; paying the ransom does not reset the clock on reporting obligations.',
+    reinforce: 'Coordination lesson: <strong>"global plan, local execution" is the pattern</strong> — both pieces matter equally.',
+    categories: ['coordination','planning']
+  },
+  {
+    id: 'GE-04',
+    region: 'london',
+    regionLabel: 'London · UK ↔ US transfer',
+    regions: ['london','hq'],
+    connections: ['conn-hq-london'],
+    title: 'Sharing customer datasets between London and Boston',
+    where: 'Region: London ↔ Boston · Phase: Joint project',
+    stakeholders: ['Privacy', 'Engineering', 'Project leads'],
+    context: 'The London and Boston teams are starting a joint analytics project that needs to share customer datasets across the Atlantic. People on the project keep emailing CSV files to each other to "save time."',
+    briefing: { brief: 'Cross-border transfer · joint project', deadline: 'Project kickoff', leads: 'Privacy · Eng' },
+    prompt: 'What is the right way to move this data?',
+    options: [
+      { text: 'Keep emailing CSV files — it is the fastest way and the project has a tight deadline.', correct: false },
+      { text: 'Stop the email transfers. Use an approved cross-border transfer mechanism with the right privacy safeguards in place, even if it takes a few days to set up.', correct: true },
+      { text: 'Set up an informal FTP server between the two offices outside of IT processes.', correct: false },
+      { text: 'Have the London team manually re-collect the data from US customers in London instead.', correct: false }
+    ],
+    why: 'Cross-border transfers of customer data have to use approved mechanisms with appropriate safeguards — email and ad-hoc servers do neither. Even tight deadlines do not override that. The slightly slower setup is what protects the company, the customers, and the project leaders themselves. Re-collecting data unnecessarily would be an oddly expensive workaround that solves nothing.',
+    reinforce: 'Compliance lesson: <strong>convenience is the most common reason cross-border rules get broken</strong>. The right channel is rarely the fastest in the moment — but it is the fastest over a year.',
+    categories: ['compliance','coordination']
+  },
+  {
+    id: 'GE-05',
+    region: null,
+    regionLabel: 'All offices · Policy rollout',
+    regions: ['hq','london','berlin','singapore','saopaulo'],
+    connections: ['conn-hq-london','conn-hq-berlin','conn-hq-singapore','conn-hq-saopaulo'],
+    title: 'Rolling out a new global security policy across offices',
+    where: 'Region: All offices · Phase: Policy rollout',
+    stakeholders: ['Comms', 'Regional leads', 'HR', 'Security'],
+    context: 'A new global security awareness and reporting policy is being rolled out. Each office has a different working language, different security maturity, and different ways of receiving internal communications.',
+    briefing: { brief: 'Global rollout · 5 offices', deadline: '8 weeks', leads: 'Comms · Regional' },
+    prompt: 'How do you make sure the policy is actually adopted everywhere?',
+    options: [
+      { text: 'Send a single all-staff email from HQ and assume the policy is in force everywhere.', correct: false },
+      { text: 'Localize the rollout: brief regional leads first, translate where needed, use multi-channel comms (email + town halls + intranet + line-manager briefings), and measure adoption per office.', correct: true },
+      { text: 'Push the policy through IT only — auto-enforce it technically and skip the communications work.', correct: false },
+      { text: 'Wait until each regional office asks about the policy on its own.', correct: false }
+    ],
+    why: 'Global policy that lives only in HQ\'s inbox is not policy — it is a document. Real adoption requires localized communication, regional leads who can answer questions in context, multiple channels so the message lands, and an adoption measure so you know whether it actually worked. Pushing it through IT alone bypasses the awareness side; waiting for regions to ask abdicates the rollout entirely.',
+    reinforce: 'Communication lesson: <strong>global rollouts succeed when they are run as local rollouts coordinated centrally</strong>.',
+    categories: ['coordination','communication']
+  },
+  {
+    id: 'GE-06',
+    region: 'saopaulo',
+    regionLabel: 'São Paulo · Reporting deadline',
+    regions: ['saopaulo'],
+    connections: ['conn-hq-saopaulo'],
+    title: 'São Paulo discovered a data leak 36 hours ago',
+    where: 'Region: São Paulo · Phase: Post-incident',
+    stakeholders: ['Local IR', 'Legal', 'Global IR', 'Comms'],
+    context: 'The São Paulo office identified a customer data leak 36 hours ago. It has not yet been reported to local authorities. The local team was waiting to "understand impact" before notifying anyone outside the office.',
+    briefing: { brief: 'Data leak · 36hr delay', deadline: 'Immediate', leads: 'Local IR · Legal' },
+    prompt: 'What is the right immediate action?',
+    options: [
+      { text: 'Move on — it has been more than a day, the moment for reporting has passed.', correct: false },
+      { text: 'Notify the relevant authorities through the proper channel immediately, activate the global incident-response process, document the delay and the timeline, and prepare transparent customer communication.', correct: true },
+      { text: 'Notify customers but not the authorities to avoid additional scrutiny.', correct: false },
+      { text: 'Wait another 24 hours so the team has more information before any external communication.', correct: false }
+    ],
+    why: 'A reporting obligation does not lapse because a deadline was missed — it becomes more urgent. The right action is to report immediately, document the delay (so the timeline is clear during any later review), bring in the global incident-response process, and start customer communication. Hiding the delay or notifying only customers compounds the original mistake.',
+    reinforce: 'Coordination lesson: <strong>transparency at the moment of failure protects the company more than delay ever does</strong>.',
+    categories: ['coordination','communication']
+  }
+];
+
+/* Badges that the learner can earn */
+const BADGES = [
+  {
+    id: 'compliance',
+    name: 'Compliance Aware',
+    desc: 'Got the privacy, sovereignty, and transfer decisions right.',
+    icon: SVG_ICONS.shield,
+    earned: (s) => isCorrect(s,'GE-01') && isCorrect(s,'GE-02') && isCorrect(s,'GE-04')
+  },
+  {
+    id: 'planner',
+    name: 'Global Risk Planner',
+    desc: 'Treated expansion phases and the incident response as planning, not improvisation.',
+    icon: SVG_ICONS.compass,
+    earned: (s) => isCorrect(s,'GE-01') && isCorrect(s,'GE-03')
+  },
+  {
+    id: 'coordinator',
+    name: 'International Security Coordinator',
+    desc: 'Made the right call on multi-country coordination, rollout, and timely reporting.',
+    icon: SVG_ICONS.globe,
+    earned: (s) => isCorrect(s,'GE-03') && isCorrect(s,'GE-05') && isCorrect(s,'GE-06')
+  },
+  {
+    id: 'global-operator',
+    name: 'Global Operator',
+    desc: 'Six aligned responses across the full committee agenda.',
+    icon: SVG_ICONS.link,
+    earned: (s) => correctCount(s) === SCENARIOS.length
+  }
+];
+
+/* =========================================================
+   APP STATE
+========================================================= */
+const state = {
+  view: 'intro',
+  currentIdx: 0,
+  answers: {},      // scenarioId -> { picked, correct }
+  readiness: 55     // global readiness score (0-100)
+};
+
+/* Helpers */
+function isCorrect(s, id) { return !!(s.answers[id] && s.answers[id].correct); }
+function correctCount(s)  { return Object.values(s.answers).filter(a => a.correct).length; }
+
+/* =========================================================
+   TOP METERS
+========================================================= */
+function updateMeters() {
+  const total = SCENARIOS.length;
+  const answered = Object.keys(state.answers).length;
+  const progPct = Math.round((answered / total) * 100);
+  document.getElementById('progressFill').style.width = progPct + '%';
+  document.getElementById('progressValue').textContent = `${answered}/${total}`;
+
+  document.getElementById('readinessValue').textContent = state.readiness + '%';
+  const fill = document.getElementById('readinessFill');
+  fill.style.width = state.readiness + '%';
+  fill.classList.remove('tone-good','tone-mid','tone-bad');
+  if (state.readiness >= 70)      fill.classList.add('tone-good');
+  else if (state.readiness >= 40) fill.classList.add('tone-mid');
+  else                            fill.classList.add('tone-bad');
+}
+
+/* =========================================================
+   INTRO BRIEF LIST
+========================================================= */
+function renderBrief() {
+  const host = document.getElementById('briefList');
+  host.innerHTML = '';
+  SCENARIOS.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'brief-row';
+    row.innerHTML = `
+      <span class="region-pill">${s.regionLabel.split(' · ')[0]}</span>
+      <div class="ttl">${s.title}</div>
+      <span class="focus">${s.briefing.brief}</span>
+    `;
+    host.appendChild(row);
+  });
+}
+
+/* =========================================================
+   MAP STATE — drive region pin colors and connection highlights
+========================================================= */
+function refreshMap() {
+  // Reset all regions/connections to default
+  document.querySelectorAll('.region').forEach(el => {
+    el.classList.remove('is-active','is-good','is-bad');
+  });
+  document.querySelectorAll('.conn').forEach(el => el.classList.remove('is-hot'));
+
+  // Mark resolved scenarios on the map
+  SCENARIOS.forEach(s => {
+    const r = state.answers[s.id];
+    if (!r) return;
+    (s.regions || []).forEach(rid => {
+      const node = document.getElementById('region-' + rid);
+      if (!node) return;
+      // Don't overwrite HQ with a state — keep it neutral except for highlights
+      if (rid === 'hq') return;
+      if (r.correct) node.classList.add('is-good');
+      else           node.classList.add('is-bad');
+    });
+  });
+
+  // Highlight the current scenario's regions + connections
+  if (state.view === 'scenario') {
+    const s = SCENARIOS[state.currentIdx];
+    (s.regions || []).forEach(rid => {
+      const node = document.getElementById('region-' + rid);
+      if (node && rid !== 'hq') {
+        // Active state only if not already resolved
+        if (!state.answers[s.id]) {
+          node.classList.remove('is-good','is-bad');
+          node.classList.add('is-active');
+        }
+      }
+    });
+    (s.connections || []).forEach(cid => {
+      const c = document.getElementById(cid);
+      if (c && !state.answers[s.id]) c.classList.add('is-hot');
+    });
+  }
+}
+
+/* =========================================================
+   PHASE CONTROL
+========================================================= */
+function setView(view) {
+  state.view = view;
+  document.querySelectorAll('.phase').forEach(el => el.classList.remove('is-visible'));
+  if (view === 'intro')    document.getElementById('phase-intro').classList.add('is-visible');
+  if (view === 'scenario') document.getElementById('phase-scenario').classList.add('is-visible');
+  if (view === 'final')    document.getElementById('phase-final').classList.add('is-visible');
+  refreshMap();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================
+   SCENARIO RENDERING
+========================================================= */
+function renderScenario() {
+  const s = SCENARIOS[state.currentIdx];
+  const prior = state.answers[s.id];
+  const host = document.getElementById('scenarioHost');
+
+  host.innerHTML = `
+    <div class="scenario-strip">
+      <span class="scn-num">Item ${state.currentIdx + 1} of ${SCENARIOS.length}</span>
+      <div class="strip-body">
+        <div class="strip-where">${s.where}</div>
+        <div class="strip-title">${s.title}</div>
+      </div>
+      <div class="stakeholders">
+        ${s.stakeholders.map(t => `<span class="stake-tag">${t}</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="scn-context">
+      ${s.context}
+      <div class="briefing">
+        <div class="bi"><strong>Brief</strong><br>${s.briefing.brief}</div>
+        <div class="bi"><strong>Deadline</strong><br>${s.briefing.deadline}</div>
+        <div class="bi"><strong>Leads</strong><br>${s.briefing.leads}</div>
+      </div>
+    </div>
+
+    <div class="q-prompt">${s.prompt}</div>
+    <div class="choices" id="choices"></div>
+
+    <div class="feedback" id="feedback">
+      <div class="verdict" id="fbVerdict"></div>
+      <div class="head" id="fbHead"></div>
+      <p class="body" id="fbBody"></p>
+      <div class="reinforce" id="fbReinforce"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary" id="prevBtn" ${state.currentIdx === 0 ? 'disabled' : ''}>← Previous item</button>
+      <button class="btn" id="nextBtn" ${prior === undefined ? 'disabled' : ''}>
+        ${state.currentIdx === SCENARIOS.length - 1 ? 'View final report →' : 'Next committee item →'}
+      </button>
+    </div>
+  `;
+
+  // Render choices
+  const choices = document.getElementById('choices');
+  s.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.type = 'button';
+    btn.dataset.idx = i;
+    btn.textContent = opt.text;
+    btn.addEventListener('click', () => onChoose(s, i));
+    choices.appendChild(btn);
+  });
+
+  // Restore prior answer if any
+  if (prior !== undefined) {
+    lockChoices(s, prior.picked);
+    showFeedback(s, prior.picked);
+  }
+
+  // Navigation
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if (state.currentIdx > 0) {
+      state.currentIdx--;
+      renderScenario();
+      refreshMap();
+    }
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    if (state.currentIdx < SCENARIOS.length - 1) {
+      state.currentIdx++;
+      renderScenario();
+      refreshMap();
+    } else {
+      renderFinal();
+      setView('final');
+    }
+  });
+
+  refreshMap();
+  updateMeters();
+}
+
+function onChoose(scenario, idx) {
+  if (state.answers[scenario.id] !== undefined) return;
+  const correct = !!scenario.options[idx].correct;
+  state.answers[scenario.id] = { picked: idx, correct };
+
+  // Readiness +8 correct, -10 wrong (clamped)
+  state.readiness = Math.max(0, Math.min(100, state.readiness + (correct ? 8 : -10)));
+
+  lockChoices(scenario, idx);
+  showFeedback(scenario, idx);
+  document.getElementById('nextBtn').disabled = false;
+  refreshMap();
+  updateMeters();
+}
+
+function lockChoices(scenario, pickedIdx) {
+  document.querySelectorAll('#choices .choice').forEach((b, i) => {
+    b.disabled = true;
+    if (scenario.options[i].correct) b.classList.add('is-correct');
+    if (i === pickedIdx && !scenario.options[i].correct) b.classList.add('is-wrong');
+  });
+}
+
+function showFeedback(scenario, pickedIdx) {
+  const correct = !!scenario.options[pickedIdx].correct;
+  const fb = document.getElementById('feedback');
+  fb.classList.remove('correct','incorrect');
+  fb.classList.add('is-visible', correct ? 'correct' : 'incorrect');
+  document.getElementById('fbVerdict').textContent = correct ? 'Effective decision' : 'Risky decision';
+  document.getElementById('fbHead').textContent = correct ? 'Aligned with global coordination.' : 'A more effective response exists.';
+  document.getElementById('fbBody').innerHTML = scenario.why;
+  document.getElementById('fbReinforce').innerHTML = scenario.reinforce;
+}
+
+/* =========================================================
+   FINAL SCREEN
+========================================================= */
+function renderFinal() {
+  const correct = correctCount(state);
+  const total = SCENARIOS.length;
+  document.getElementById('finalScoreNum').textContent = correct;
+
+  let verdict, summary;
+  if (correct === total) {
+    verdict = 'Global readiness — fully aligned.';
+    summary = 'Six for six. Across privacy, sovereignty, incident response, cross-border transfers, rollout, and reporting, your decisions reflect the kind of coordinated, communication-led security planning the international expansion needs.';
+  } else if (correct >= 4) {
+    verdict = 'Strong shift.';
+    summary = 'You made the right call on most items. Use the recap below to revisit the ones where speed pulled against process — international expansion rewards the longer view.';
+  } else if (correct >= 2) {
+    verdict = 'Mixed day — worth a refresher.';
+    summary = 'A few items went well and a few went sideways. Cross-border cybersecurity is built scenario by scenario. The recap shows where to tighten coordination and communication.';
+  } else {
+    verdict = 'Several near-misses for the expansion.';
+    summary = 'Today\'s decisions would have exposed the expansion to avoidable risk — privacy, reporting, and coordination especially. Use the recap as a checklist for the next committee session.';
+  }
+  document.getElementById('finalVerdict').textContent = verdict;
+  document.getElementById('finalSummary').textContent = summary;
+
+  // Badges
+  const grid = document.getElementById('badgesGrid');
+  grid.innerHTML = '';
+  BADGES.forEach(b => {
+    const earned = b.earned(state);
+    const card = document.createElement('div');
+    card.className = 'badge' + (earned ? ' earned' : '');
+    card.innerHTML = `
+      <div class="icon">${b.icon}</div>
+      <div class="name">${b.name}</div>
+      <div class="desc">${b.desc}</div>
+      <div class="status">${earned ? '✓ Earned' : 'Not yet earned'}</div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Recap
+  const recap = document.getElementById('recapList');
+  recap.innerHTML = '';
+  SCENARIOS.forEach((s, i) => {
+    const r = state.answers[s.id] || { correct: false };
+    const li = document.createElement('li');
+    if (!r.correct) li.classList.add('miss');
+    li.innerHTML = `
+      <span class="n">${String(i + 1).padStart(2, '0')}</span>
+      <span class="region-tag">${s.regionLabel.split(' · ')[0]}</span>
+      <span class="t">${s.title}</span>
+      <span class="badge-mini ${r.correct ? 'ok' : 'no'}">${r.correct ? 'Aligned' : 'Re-review'}</span>
+    `;
+    recap.appendChild(li);
+  });
+}
+
+/* =========================================================
+   RESET
+========================================================= */
+function restart() {
+  state.view = 'intro';
+  state.currentIdx = 0;
+  state.answers = {};
+  state.readiness = 55;
+  updateMeters();
+  refreshMap();
+  setView('intro');
+}
+
+/* =========================================================
+   EVENT WIRING
+========================================================= */
+document.getElementById('startBtn').addEventListener('click', () => {
+  state.currentIdx = 0;
+  setView('scenario');
+  renderScenario();
+});
+document.getElementById('restartBtn').addEventListener('click', restart);
+
+/* =========================================================
+   BOOT
+========================================================= */
+renderBrief();
+updateMeters();
+refreshMap();
+</script>
+</body>
+</html>
